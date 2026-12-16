@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101827">
+  <title>Soundboard</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101827;
+      --panel: #1b293b;
+      --panel-2: #22344a;
+      --text: #f4f7fb;
+      --muted: #a9b8c9;
+      --accent: #38bdf8;
+      --active: #16a36a;
+      --border: rgba(255,255,255,.11);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100svh; padding: max(18px, env(safe-area-inset-top)) 16px max(22px, env(safe-area-inset-bottom));
+      background: radial-gradient(ellipse at top, #1d3550 0, var(--bg) 58%);
+      color: var(--text); font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+    main { width: min(100%, 620px); margin: 0 auto; }
+    header { text-align: center; margin: 10px 0 24px; }
+    h1 { margin: 0; font-size: clamp(1.7rem, 7vw, 2.4rem); letter-spacing: .04em; }
+    header p { margin: 7px 0 0; color: var(--muted); font-size: .95rem; }
+    h2 { margin: 25px 2px 12px; font-size: 1rem; text-transform: uppercase; letter-spacing: .12em; color: #c4d4e5; }
+    .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    button {
+      appearance: none; border: 1px solid var(--border); border-radius: 18px; color: var(--text);
+      background: linear-gradient(160deg, var(--panel-2), var(--panel));
+      min-height: 112px; padding: 18px 12px; font: inherit; font-size: 1.05rem; font-weight: 700;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px;
+      cursor: pointer; touch-action: manipulation; user-select: none;
+      box-shadow: 0 7px 18px rgba(0,0,0,.18);
+      transition: transform .08s ease, border-color .15s ease, background .15s ease;
+    }
+    button:active { transform: scale(.97); }
+    button:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+    .symbol { font-size: 1.8rem; line-height: 1; }
+    .hint { color: var(--muted); font-size: .75rem; font-weight: 500; }
+    .loop-button[aria-pressed="true"] {
+      background: linear-gradient(150deg, #147b5b, #10543f);
+      border-color: rgba(91, 255, 190, .55);
+    }
+    .loop-button[aria-pressed="true"] .hint { color: #d3ffed; }
+    .volume-panel {
+      margin-top: 12px; padding: 17px; background: rgba(27,41,59,.88);
+      border: 1px solid var(--border); border-radius: 18px;
+    }
+    .volume-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 12px; }
+    .volume-head label { font-weight: 650; }
+    output { color: var(--accent); font-variant-numeric: tabular-nums; font-weight: 700; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); min-height: 28px; }
+    .actions { display: flex; gap: 10px; margin-top: 18px; }
+    .actions button { min-height: 54px; flex: 1; font-size: .9rem; border-radius: 14px; background: #29394c; }
+    .status { min-height: 1.4em; margin: 15px 3px 0; text-align: center; color: var(--muted); font-size: .82rem; }
+    @media (max-width: 360px) {
+      body { padding-left: 12px; padding-right: 12px; }
+      .grid { gap: 9px; }
+      button { min-height: 100px; padding: 14px 8px; font-size: .96rem; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>SOUNDBOARD</h1>
+    <p>Appuyez sur un son pour le déclencher.</p>
+  </header>
+
+  <h2>Effets ponctuels</h2>
+  <section class="grid" aria-label="Effets sonores ponctuels">
+    <button type="button" class="oneshot" data-sound="agonie"><span class="symbol" aria-hidden="true">🫁</span><span>Agonie</span><span class="hint">Lecture unique</span></button>
+    <button type="button" class="oneshot" data-sound="knock"><span class="symbol" aria-hidden="true">🚪</span><span>Coups à la porte</span><span class="hint">Lecture unique</span></button>
+    <button type="button" class="oneshot" data-sound="sifflement"><span class="symbol" aria-hidden="true">🎵</span><span>Sifflement</span><span class="hint">Lecture unique</span></button>
+    <button type="button" class="oneshot" data-sound="verre"><span class="symbol" aria-hidden="true">🥃</span><span>Verre</span><span class="hint">Lecture unique</span></button>
+  </section>
+
+  <h2>Ambiances en boucle</h2>
+  <section class="grid" aria-label="Ambiances sonores en boucle">
+    <button type="button" class="loop-button" data-sound="vent_bas" aria-pressed="false"><span class="symbol" aria-hidden="true">🌬️</span><span>Vent — faible</span><span class="hint">Toucher pour démarrer</span></button>
+    <button type="button" class="loop-button" data-sound="vent_fort" aria-pressed="false"><span class="symbol" aria-hidden="true">🌪️</span><span>Vent — fort</span><span class="hint">Toucher pour démarrer</span></button>
+  </section>
+
+  <section class="volume-panel" aria-label="Réglage du volume">
+    <div class="volume-head">
+      <label for="volume">Volume des ambiances</label>
+      <output id="volumeValue" for="volume">70 %</output>
+    </div>
+    <input id="volume" type="range" min="0" max="100" value="70" step="1">
+  </section>
+
+  <div class="actions">
+    <button type="button" id="stopLoops">■ Arrêter les ambiances</button>
+    <button type="button" id="stopAll">⏹ Tout arrêter</button>
+  </div>
+  <p class="status" id="status" role="status" aria-live="polite">Prêt.</p>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  // Les fichiers MP3 doivent être placés dans le même dossier que index.html.
+  const files = {
+    agonie: "agonie.mp3",
+    knock: "knock.mp3",
+    sifflement: "sifflement.mp3",
+    vent_bas: "vent_bas.mp3",
+    vent_fort: "vent_fort.mp3",
+    verre: "verre.mp3"
+  };
+
+  const sounds = {};
+  const loopNames = ["vent_bas", "vent_fort"];
+  const status = document.getElementById("status");
+  const volume = document.getElementById("volume");
+  const volumeValue = document.getElementById("volumeValue");
+
+  // Un élément audio indépendant par son évite les conflits de lecture.
+  for (const [name, src] of Object.entries(files)) {
+    const audio = new Audio(src);
+    audio.preload = "auto";
+    audio.loop = loopNames.includes(name);
+    audio.volume = audio.loop ? Number(volume.value) / 100 : 1;
+    sounds[name] = audio;
+    audio.addEventListener("error", () => {
+      status.textContent = `Fichier introuvable ou illisible : ${src}`;
+    });
+  }
+
+  function setStatus(message) {
+    status.textContent = message;
+  }
+
+  function updateLoopButton(name, isPlaying) {
+    const button = document.querySelector(`.loop-button[data-sound="${name}"]`);
+    if (!button) return;
+    button.setAttribute("aria-pressed", String(isPlaying));
+    const hint = button.querySelector(".hint");
+    hint.textContent = isPlaying ? "En lecture — toucher pour arrêter" : "Toucher pour démarrer";
+  }
+
+  async function playOneShot(name) {
+    const audio = sounds[name];
+    if (!audio) return;
+    try {
+      audio.pause();
+      audio.currentTime = 0;
+      await audio.play();
+      setStatus(`Lecture : ${name.replace("_", " ")}.`);
+    } catch (error) {
+      setStatus("Lecture impossible. Touchez à nouveau le bouton pour autoriser le son.");
+    }
+  }
+
+  async function toggleLoop(name) {
+    const audio = sounds[name];
+    if (!audio) return;
+    if (!audio.paused) {
+      audio.pause();
+      audio.currentTime = 0;
+      updateLoopButton(name, false);
+      setStatus(`Ambiance arrêtée : ${name.replace("_", " ")}.`);
+      return;
+    }
+    try {
+      // Ne pas arrêter l'autre ambiance automatiquement : les deux peuvent se superposer.
+      audio.currentTime = 0;
+      audio.volume = Number(volume.value) / 100;
+      await audio.play();
+      updateLoopButton(name, true);
+      setStatus(`Ambiance en boucle : ${name.replace("_", " ")}.`);
+    } catch (error) {
+      updateLoopButton(name, false);
+      setStatus("Lecture impossible. Vérifiez la présence du fichier MP3.");
+    }
+  }
+
+  function stopLoops() {
+    for (const name of loopNames) {
+      const audio = sounds[name];
+      audio.pause();
+      audio.currentTime = 0;
+      updateLoopButton(name, false);
+    }
+    setStatus("Toutes les ambiances sont arrêtées.");
+  }
+
+  function stopAll() {
+    for (const [name, audio] of Object.entries(sounds)) {
+      audio.pause();
+      audio.currentTime = 0;
+      if (audio.loop) updateLoopButton(name, false);
+    }
+    setStatus("Tous les sons sont arrêtés.");
+  }
+
+  document.querySelectorAll(".oneshot").forEach(button => {
+    button.addEventListener("click", () => playOneShot(button.dataset.sound));
+  });
+
+  document.querySelectorAll(".loop-button").forEach(button => {
+    button.addEventListener("click", () => toggleLoop(button.dataset.sound));
+  });
+
+  volume.addEventListener("input", () => {
+    const value = Number(volume.value);
+    volumeValue.textContent = `${value} %`;
+    for (const name of loopNames) sounds[name].volume = value / 100;
+  });
+
+  document.getElementById("stopLoops").addEventListener("click", stopLoops);
+  document.getElementById("stopAll").addEventListener("click", stopAll);
+
+  // Reflète aussi un arrêt naturel ou une erreur de lecture dans l'interface.
+  for (const name of loopNames) {
+    sounds[name].addEventListener("pause", () => updateLoopButton(name, false));
+  }
+})();
+</script>
+</body>
+</html>
